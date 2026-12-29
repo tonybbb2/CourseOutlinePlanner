@@ -1,8 +1,12 @@
+import { useState } from "react";
 import type { AppPageProps } from "../App";
 import { AppShell } from "../components/AppShell";
 import { primaryButton, softPill } from "../ui";
 
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
 export function UploadPage(props: AppPageProps) {
+  const [fileHint, setFileHint] = useState<string | null>(null);
   const remainingUploads = props.planStatus
     ? Math.max(
         props.planStatus.syllabus_upload_limit -
@@ -27,13 +31,23 @@ export function UploadPage(props: AppPageProps) {
             before anything touches your calendar.
           </p>
 
-          <div className="ai-panel mt-6 rounded-2xl p-5">
+          <div className="ai-panel mt-6 rounded-2xl p-5" aria-busy={props.loading}>
             <label className="block cursor-pointer rounded-2xl border-[3px] border-dashed border-black bg-orange-50 px-5 py-8 text-center transition hover:bg-orange-100 hover:shadow-[7px_7px_0_#111111]">
               <input
                 type="file"
                 multiple
                 accept="application/pdf"
-                onChange={props.handleFileChange}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  const invalid = files.find((file) => file.type !== "application/pdf" || file.size > MAX_FILE_SIZE);
+                  if (invalid) {
+                    setFileHint(invalid.type !== "application/pdf" ? "Please choose a PDF file." : "Each PDF must be 20 MB or smaller.");
+                    event.target.value = "";
+                    return;
+                  }
+                  setFileHint(null);
+                  props.handleFileChange(event);
+                }}
                 className="hidden"
               />
               <span className="block text-base font-black text-black">
@@ -42,7 +56,7 @@ export function UploadPage(props: AppPageProps) {
                   : "Drop PDFs here or click to browse"}
               </span>
               <span className="mt-1 block text-sm font-bold text-zinc-600">
-                Free prototype limit: 2 files selected, 1 processed at a time.
+                PDF only · up to 20 MB each · 2 files selected, 1 processed at a time.
               </span>
             </label>
 
@@ -81,8 +95,9 @@ export function UploadPage(props: AppPageProps) {
                 {props.loading ? "Processing..." : "Extract schedule"}
               </button>
               {props.error && (
-                <span className="text-sm font-bold text-orange-700">{props.error}</span>
+                <span role="alert" className="text-sm font-bold text-orange-700">{props.error}</span>
               )}
+              {fileHint && <span role="alert" className="text-sm font-bold text-orange-700">{fileHint}</span>}
             </div>
           </div>
         </section>

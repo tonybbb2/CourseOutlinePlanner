@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 import type { Navigate } from "../App";
 import type { PlanStatus } from "../api";
 import { ghostButton, pill, primaryButton } from "../ui";
@@ -17,6 +18,12 @@ const navItems = [
 ];
 
 export function AppShell({ children, navigate, planStatus }: AppShellProps) {
+  useEffect(() => {
+    document.title = `SemesterSync · ${
+      navItems.find((item) => window.location.pathname === item.path)?.label ?? "Planner"
+    }`;
+  }, []);
+
   return (
     <div className="ai-grid min-h-screen text-black">
       <header className="sticky top-0 z-20 border-b-[3px] border-black bg-white/95 backdrop-blur">
@@ -31,16 +38,22 @@ export function AppShell({ children, navigate, planStatus }: AppShellProps) {
           </button>
 
           <nav className="flex flex-wrap items-center gap-2">
-            {navItems.map((item) => (
+            {navItems.map((item) => {
+              const isActive = window.location.pathname === item.path;
+              return (
               <button
                 key={item.path}
                 type="button"
-                className={`${ghostButton} px-3 py-2`}
+                aria-current={isActive ? "page" : undefined}
+                className={`${ghostButton} px-3 py-2 ${
+                  isActive ? "bg-black text-white" : ""
+                }`}
                 onClick={() => navigate(item.path)}
               >
                 {item.label}
               </button>
-            ))}
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2">
